@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><pre id="out">running…</pre>
+<script type="module">
+import { dailyPercent, dayKey } from './habits.js';
+const ok = dailyPercent({}) === 0
+  && dailyPercent({ gym: 'rest', bed: true, read: true, learn: true, teeth: true, sleep: true }) === 100
+  && dailyPercent({ gym: 'skip', bed: true, read: true, learn: true }) === 50
+  && dayKey(new Date(2027, 0, 1, 23, 59)) === '2027-01-01';
+document.getElementById('out').textContent = ok ? 'PASS' : 'FAIL';
+</script>
