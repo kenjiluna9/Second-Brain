@@ -4,7 +4,7 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth.uid == uid
         && request.auth.token.email_verified
-        && request.auth.token.email == 'YOUR_EMAIL@gmail.com';
+        && request.auth.token.email == 'kenji.dvl@gmail.com';
     }
   }
 }
