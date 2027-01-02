@@ -1,12 +1,13 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
 import { DEFAULT_HABITS, activeOn, dailyPercent, dayKey, keyDate, series, average } from './habits.js';
 import { oneRM, confidence, records } from './gym.js';
 import { setupUni } from './uni-view.js';
 import { setupLibrary } from './library-view.js';
 import { setupTransfer } from './transfer-view.js';
+import { removeWithUndo } from './toast.js';
 import { setupGoals } from './goals-view.js';
 
 const $ = id => document.getElementById(id);
@@ -28,6 +29,7 @@ function route() {
   const views = [...document.querySelectorAll('[data-view]')];
   const name = views.some(v => '#' + v.dataset.view === location.hash) ? location.hash.slice(1) : 'home';
   views.forEach(v => v.hidden = v.dataset.view !== name);
+  scrollTo(0, 0);
   document.querySelectorAll('nav a').forEach(a =>
     a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
@@ -69,7 +71,7 @@ function render() {
   const pct = ready ? dailyPercent(days[today] || {}, activeOn(habits, today)) : null;
   $('date').textContent = nice(today, { weekday: 'long', month: 'long', day: 'numeric' });
   $('pct').textContent = text(pct);
-  $('bar').value = pct ?? 0;
+  $('ring').style.setProperty('--p', pct ?? 0);
   checklist($('habits'), today);
 
   const key = picked || today;
@@ -136,9 +138,9 @@ function renderManage() {
 }
 
 // A list row with a delete button.
-function entry(label, what, ...path) {
+function entry(label, what, data, ...path) {
   const b = el('button', { textContent: '×', ariaLabel: 'Delete ' + what });
-  b.onclick = () => { if (confirm(`Delete ${what}?`)) deleteDoc(doc(db, 'users', user.uid, ...path)).catch(fail); };
+  b.onclick = () => removeWithUndo(doc(db, 'users', user.uid, ...path), data, what, fail);
   const li = el('li');
   li.append(el('span', { textContent: label }), b);
   return li;
@@ -160,13 +162,13 @@ function renderGym() {
   $('workouts').replaceChildren(...dates.slice(0, 20).flatMap(date => {
     const ul = el('ul');
     ul.append(...sets.filter(s => s.date === date).map(s =>
-      entry(`${s.exercise}: ${s.weight} kg × ${s.reps}${s.rir == null ? '' : ', RIR ' + s.rir}`, `${s.exercise} set on ${nice(date)}`, 'sets', s.id)));
+      entry(`${s.exercise}: ${s.weight} kg × ${s.reps}${s.rir == null ? '' : ', RIR ' + s.rir}`, `${s.exercise} set on ${nice(date)}`, s, 'sets', s.id)));
     return [el('h3', { textContent: nice(date) }), ul];
   }));
 
   // Document ids are the dates, so the snapshot arrives oldest first.
   $('weights').replaceChildren(...weights.slice(-10).reverse().map(w =>
-    entry(`${nice(w.id)}: ${w.kg} kg`, `weigh-in of ${nice(w.id)}`, 'weighins', w.id)));
+    entry(`${nice(w.id)}: ${w.kg} kg`, `weigh-in of ${nice(w.id)}`, w, 'weighins', w.id)));
   weightChart(weights.slice(-30));
 }
 

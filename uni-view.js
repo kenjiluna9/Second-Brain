@@ -1,5 +1,6 @@
-import { collection, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import { collection, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { DAYS, parseSlots, classesOn, isClassDay, standing, openTasks } from './uni.js';
+import { removeWithUndo } from './toast.js';
 import { keyDate } from './habits.js';
 
 const $ = id => document.getElementById(id);
@@ -13,7 +14,7 @@ export function setupUni(db, fail, today) {
   // No await: offline, the promise only resolves once the server has the write.
   const put = (kind, id, value) => setDoc(ref(kind, id), value, { merge: true }).catch(fail);
   const button = (textContent, label, onclick) => el('button', { type: 'button', textContent, ariaLabel: label, onclick });
-  const remove = (kind, id, what) => button('×', 'Delete ' + what, () => { if (confirm(`Delete ${what}?`)) deleteDoc(ref(kind, id)).catch(fail); });
+  const remove = (kind, id, what) => button('×', 'Delete ' + what, () => removeWithUndo(ref(kind, id), data[kind].find(x => x.id === id), what, fail));
   const className = id => data.classes.find(c => c.id === id)?.name ?? 'No class';
   const empty = text => row(el('span', { className: 'muted', textContent: text }));
 

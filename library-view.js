@@ -1,7 +1,8 @@
-import { collection, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import { collection, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { safeUrl, find } from './library.js';
 import { quoteOfDay } from './goals.js';
 import { dayKey } from './habits.js';
+import { removeWithUndo } from './toast.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
@@ -38,8 +39,7 @@ export function setupLibrary(db, fail) {
         form.elements.title.focus();
       } });
       const del = el('button', { textContent: '×', ariaLabel: 'Delete ' + i.title, onclick: () => {
-        if (!confirm(`Delete ${i.title}?`)) return;
-        deleteDoc(ref(i.id)).catch(fail);
+        removeWithUndo(ref(i.id), i, i.title, fail);
         if (editing === i.id) reset();
       } });
       const li = el('li');

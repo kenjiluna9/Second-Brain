@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#191919">
+<meta name="theme-color" content="#15181c">
 <title>Second Brain</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -16,24 +16,28 @@
 </section>
 <div id="app" hidden>
   <nav>
-    <a href="#home">Home</a><a href="#history">History</a><a href="#gym">Gym</a><a href="#uni">Uni</a><a href="#library">Library</a>
+    <a href="#home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a><a href="#history"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>History</a><a href="#gym"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-7v10m0-5h10m0-5v10m4-7v4"/></svg>Gym</a><a href="#uni"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 12v5c3 3 9 3 12 0v-5"/></svg>Uni</a><a href="#library"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM9 4h4v16H9zM15 5l4-1 2 15-4 1z"/></svg>Library</a>
   </nav>
   <main>
     <section data-view="home">
-      <p class="muted" id="date"></p>
-      <h1>Today</h1>
+      <header><div><p class="muted" id="date"></p>
+      <h1>Today</h1></div><a href="#settings" aria-label="Settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zm0-6v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1m0-12.8l-2.1 2.1m-8.6 8.6l-2.1 2.1"/></svg></a></header>
       <blockquote id="quote" hidden></blockquote>
-      <div class="row"><span>Daily habits</span><strong id="pct">0%</strong></div>
-      <progress id="bar" max="100" value="0" aria-label="Daily progress"></progress>
+      <div class="card">
+      <div id="ring" role="img" aria-label="Daily progress"><strong id="pct">0%</strong></div>
       <ul id="habits"></ul>
+      </div>
+      <div class="card">
       <h2>Classes today</h2>
       <ul id="home-classes"></ul>
       <h2>Upcoming</h2>
       <ul id="home-upcoming"></ul>
+      </div>
+      <div class="card">
       <h2>Goals</h2>
       <ul id="goals"></ul>
-      <details id="goal-box">
-        <summary>Add or edit a goal</summary>
+      <details id="goal-box" class="add">
+        <summary>Add goal</summary>
         <form id="goal" class="grid">
           <label class="wide">Goal<input name="title" maxlength="120" required></label>
           <label>Current<input name="current" type="number" step="any" min="0"></label>
@@ -44,6 +48,11 @@
           <button type="button" id="goal-cancel">Cancel</button>
         </form>
       </details>
+      </div>
+    </section>
+    <section data-view="settings" hidden>
+      <h1>Settings</h1>
+      <div class="card">
       <details id="manage">
         <summary>Edit habits</summary>
         <p class="muted">Changes apply from today. Past days keep their percentages.</p>
@@ -53,9 +62,12 @@
           <button>Add</button>
         </form>
       </details>
+      </div>
+      <div class="card">
       <h2>Backup</h2>
       <button id="backup">Download backup</button>
       <p><label>Import backup or Notion CSV files <input id="restore" type="file" accept=".json,.csv" multiple></label></p>
+      </div>
       <button id="signout" class="link">Sign out</button>
     </section>
     <section data-view="history" hidden>
@@ -67,16 +79,17 @@
       <p class="muted" id="average"></p>
       <div id="chart"></div>
       <div class="row muted"><span id="chart-from"></span><span id="chart-to"></span></div>
-      <h2 id="editor">Edit a day</h2>
+      <div class="card"><h2 id="editor">Edit a day</h2>
       <input type="date" id="pick" aria-label="Day to edit">
       <div class="row"><span id="edit-title"></span><strong id="edit-pct"></strong></div>
-      <ul id="edit-habits"></ul>
-      <h2>All days</h2>
-      <ul id="log"></ul>
-    </section>
+      <ul id="edit-habits"></ul></div>
+      <div class="card"><h2>All days</h2>
+      <ul id="log"></ul></div>
+      </section>
     <section data-view="gym" hidden>
       <h1>Gym</h1>
-      <h2>Log a set</h2>
+      <div class="card"><h2>Log a set</h2>
+      <details class="add"><summary>Add set</summary>
       <form id="set" class="grid">
         <label class="wide">Exercise<input name="exercise" list="exercises" maxlength="60" required></label>
         <datalist id="exercises"></datalist>
@@ -85,48 +98,51 @@
         <label>RIR<input name="rir" type="number" inputmode="numeric" min="0" max="10" value="2" required></label>
         <label>Date<input name="date" type="date" required></label>
         <button class="wide">Add set</button>
-      </form>
-      <h2>Estimated 1RM</h2>
-      <ul id="records"></ul>
-      <h2>Weigh-ins</h2>
+      </form></details></div>
+      <div class="card"><h2>Estimated 1RM</h2>
+      <ul id="records"></ul></div>
+      <div class="card"><h2>Weigh-ins</h2>
+      <details class="add"><summary>Add weigh-in</summary>
       <form id="weigh" class="grid">
         <label>Body weight (kg)<input name="kg" type="number" inputmode="decimal" min="20" max="400" step="any" required></label>
         <label>Date<input name="date" type="date" required></label>
         <button class="wide">Save weigh-in</button>
-      </form>
+      </form></details>
       <div id="weight-chart"></div>
-      <ul id="weights"></ul>
-      <h2>Workouts</h2>
-      <div id="workouts"></div>
-    </section>
+      <ul id="weights"></ul></div>
+      <div class="card"><h2>Workouts</h2>
+      <div id="workouts"></div></div>
+      </section>
     <section data-view="uni" hidden>
       <h1>Uni</h1>
-      <h2>Upcoming</h2>
-      <ul id="upcoming"></ul>
-      <h2>Tasks</h2>
+      <div class="card"><h2>Upcoming</h2>
+      <ul id="upcoming"></ul></div>
+      <div class="card"><h2>Tasks</h2>
+      <details class="add"><summary>Add task</summary>
       <form id="task" class="grid">
         <label class="wide">Task<input name="title" maxlength="120" required></label>
         <label>Class<select name="classId"></select></label>
         <label>Due<input name="due" type="date" required></label>
         <button class="wide">Add task</button>
-      </form>
+      </form></details>
       <ul id="tasks"></ul>
-      <details><summary>Done tasks</summary><ul id="done"></ul></details>
-      <h2>Class schedule</h2>
-      <div id="schedule"></div>
-      <h2>Grades</h2>
+      <details><summary>Done tasks</summary><ul id="done"></ul></details></div>
+      <div class="card"><h2>Class schedule</h2>
+      <div id="schedule"></div></div>
+      <div class="card"><h2>Grades</h2>
+      <details class="add"><summary>Add grade</summary>
       <form id="grade" class="grid">
         <label class="wide">Class<select name="classId" required></select></label>
         <label class="wide">Exam or assignment<input name="name" maxlength="60" required></label>
         <label>Weight (%)<input name="weight" type="number" min="1" max="100" step="any" required></label>
         <label>Score (0–10)<input name="score" type="number" min="0" max="10" step="any" required></label>
         <button class="wide">Add grade</button>
-      </form>
-      <div id="grades"></div>
-      <h2>Classes</h2>
+      </form></details>
+      <div id="grades"></div></div>
+      <div class="card"><h2>Classes</h2>
       <ul id="classes"></ul>
-      <details id="class-form">
-        <summary>Add or edit a class</summary>
+      <details id="class-form" class="add">
+        <summary>Add class</summary>
         <form id="class" class="grid">
           <label class="wide">Name<input name="name" maxlength="80" required></label>
           <label>Code<input name="code" maxlength="20"></label>
@@ -136,12 +152,12 @@
           <button class="wide">Save class</button>
         </form>
       </details>
-      <p><label>Import class file <input id="import" type="file" accept=".json"></label></p>
-    </section>
+      <p><label>Import class file <input id="import" type="file" accept=".json"></label></p></div>
+      </section>
     <section data-view="library" hidden>
       <h1>Library</h1>
-      <details id="item-box">
-        <summary>Add or edit an item</summary>
+      <details id="item-box" class="add">
+        <summary>Add item</summary>
         <form id="item" class="grid">
           <label>Type<select name="type"><option>Book</option><option>Link</option><option>Note</option><option>Quote</option></select></label>
           <label>Book status<select name="status"><option>To read</option><option>Reading</option><option>Done</option></select></label>
@@ -161,6 +177,7 @@
     </section>
   </main>
 </div>
+<div id="toast" role="status" hidden></div>
 <p id="error" role="alert"></p>
 <script type="module" src="app.js"></script>
 </body>
