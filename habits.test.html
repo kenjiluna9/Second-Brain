@@ -51,3 +51,12 @@ const ok = progress({ current: 117, target: 140 }) === 84 && progress({ current:
   && quoteOfDay([], '2027-01-01') === null && picks.size === 2 && goal[0] === 'goals' && goal[2].due === '2027-06-30';
 if (!ok) document.getElementById('out').textContent = 'FAIL';
 </script>
+<script type="module">
+import { streak } from './habits.js';
+import { history } from './gym.js';
+const days = { '2026-12-30': { g: 'done' }, '2026-12-31': { g: 'rest' }, '2027-01-01': { g: 'done' } };
+const h = history([{ exercise: 'Squat', weight: 60, reps: 15, date: '2027-01-01' }, { exercise: 'squat', weight: 100, reps: 1, date: '2027-01-01' }], 'Squat');
+const ok = streak(days, { id: 'g' }, '2027-01-02') === 2 && streak(days, { id: 'g', from: '2027-01-01' }, '2027-01-02') === 1
+  && streak({}, { id: 'g' }, '2027-01-02') === 0 && h.length === 1 && h[0].value === 100;
+if (!ok) document.getElementById('out').textContent = 'FAIL';
+</script>

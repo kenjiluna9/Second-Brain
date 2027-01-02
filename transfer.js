@@ -1,6 +1,6 @@
 import { dayKey } from './habits.js';
 
-export const COLLECTIONS = ['days', 'config', 'sets', 'weighins', 'classes', 'tasks', 'grades', 'library', 'goals'];
+export const COLLECTIONS = ['days', 'config', 'sets', 'weighins', 'classes', 'tasks', 'grades', 'library', 'goals', 'routines'];
 
 // Quoted fields may hold commas, quotes and line breaks.
 export function parseCSV(text) {

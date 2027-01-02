@@ -51,7 +51,6 @@ cite{color:var(--muted);font-size:.9rem}
 #chart button{flex:1;display:flex;align-items:flex-end;padding:0;border:0;border-radius:0;background:none}
 #chart i{width:100%;background:var(--blue);border-radius:3px 3px 0 0}
 .day{flex:1;display:flex;justify-content:space-between;align-items:center;border:0;background:none;padding:0}
-#weight-chart svg{width:100%;height:10rem;margin-top:1rem;overflow:visible}
 polyline{fill:none;stroke:var(--blue);stroke-width:2;vector-effect:non-scaling-stroke}
 .notes{margin:0;white-space:pre-wrap}
 .icon{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -64,3 +63,7 @@ nav a[aria-current]{color:var(--teal)}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(min-width:700px){nav{inset:0 auto 0 0;width:8rem;flex-direction:column;border:0;border-right:1px solid var(--line)}nav a{flex:0}#app{padding-left:8rem}}
+li label small{margin-left:auto}
+.line svg{width:100%;height:10rem;margin-top:1rem;overflow:visible}
+#progress-pick{width:100%;margin-top:.75rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0}

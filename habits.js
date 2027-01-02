@@ -47,3 +47,15 @@ export function average(points, today) {
   const v = points.filter(p => p.key !== today && p.pct !== null).map(p => p.pct);
   return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
 }
+
+// Days in a row a habit was done. An unfinished today doesn't break it, and gym rest days pause it.
+export function streak(days, habit, today) {
+  const d = keyDate(today);
+  let count = 0;
+  for (let key = today; !habit.from || key >= habit.from; d.setDate(d.getDate() - 1), key = dayKey(d)) {
+    const v = days[key]?.[habit.id];
+    if (v === true || v === 'done') count++;
+    else if (v !== 'rest' && key !== today) break;
+  }
+  return count;
+}

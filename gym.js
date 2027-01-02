@@ -14,3 +14,12 @@ export function records(sets) {
   }
   return [...best.values()].sort((a, b) => a.exercise.localeCompare(b.exercise));
 }
+
+// Best estimated 1RM per date for one exercise, oldest first.
+export function history(sets, exercise) {
+  const name = exercise.trim().toLowerCase(), best = {};
+  for (const s of sets) {
+    if (s.weight > 0 && s.exercise.trim().toLowerCase() === name) best[s.date] = Math.max(best[s.date] ?? 0, oneRM(s));
+  }
+  return Object.keys(best).sort().map(id => ({ id, value: Math.round(best[id] * 10) / 10 }));
+}

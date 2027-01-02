@@ -1,6 +1,6 @@
 import { collection, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { DAYS, parseSlots, classesOn, isClassDay, standing, openTasks } from './uni.js';
-import { removeWithUndo } from './toast.js';
+import { removeWithUndo, showUndo } from './toast.js';
 import { keyDate } from './habits.js';
 
 const $ = id => document.getElementById(id);
@@ -19,7 +19,11 @@ export function setupUni(db, fail, today) {
   const empty = text => row(el('span', { className: 'muted', textContent: text }));
 
   function taskRow(t) {
-    const box = el('input', { type: 'checkbox', checked: t.done, onchange: () => put('tasks', t.id, { done: box.checked }) });
+    const box = el('input', { type: 'checkbox', checked: t.done, onchange: () => {
+      const done = box.checked;
+      put('tasks', t.id, { done });
+      if (done) showUndo(`Done: ${t.title}`, () => put('tasks', t.id, { done: false }));
+    } });
     const due = t.due ? keyDate(t.due).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'No date';
     const label = el('label');
     label.append(box, span(`${t.title} · ${className(t.classId)} · ${!t.done && t.due && t.due < today ? 'Overdue, ' : ''}${due}`));

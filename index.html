@@ -88,6 +88,14 @@
       </section>
     <section data-view="gym" hidden>
       <h1>Gym</h1>
+      <div class="card"><h2>Routines</h2>
+      <ul id="routines"></ul>
+      <details class="add"><summary>Add routine</summary>
+      <form id="routine" class="grid">
+        <label class="wide">Routine name<input name="name" maxlength="40" placeholder="Push day" required></label>
+        <label class="wide">Exercises, separated by commas<input name="exercises" maxlength="400" required></label>
+        <button class="wide">Save routine</button>
+      </form></details></div>
       <div class="card"><h2>Log a set</h2>
       <details class="add"><summary>Add set</summary>
       <form id="set" class="grid">
@@ -100,7 +108,9 @@
         <button class="wide">Add set</button>
       </form></details></div>
       <div class="card"><h2>Estimated 1RM</h2>
-      <ul id="records"></ul></div>
+      <ul id="records"></ul>
+      <select id="progress-pick" aria-label="Exercise to chart"></select>
+      <div id="progress-chart" class="line"></div></div>
       <div class="card"><h2>Weigh-ins</h2>
       <details class="add"><summary>Add weigh-in</summary>
       <form id="weigh" class="grid">
@@ -108,7 +118,7 @@
         <label>Date<input name="date" type="date" required></label>
         <button class="wide">Save weigh-in</button>
       </form></details>
-      <div id="weight-chart"></div>
+      <div id="weight-chart" class="line"></div>
       <ul id="weights"></ul></div>
       <div class="card"><h2>Workouts</h2>
       <div id="workouts"></div></div>

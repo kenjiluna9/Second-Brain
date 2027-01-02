@@ -2,12 +2,13 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebas
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
-import { DEFAULT_HABITS, activeOn, dailyPercent, dayKey, keyDate, series, average } from './habits.js';
-import { oneRM, confidence, records } from './gym.js';
+import { DEFAULT_HABITS, activeOn, streak, dailyPercent, dayKey, keyDate, series, average } from './habits.js';
+import { oneRM, confidence, records, history } from './gym.js';
 import { setupUni } from './uni-view.js';
 import { setupLibrary } from './library-view.js';
 import { setupTransfer } from './transfer-view.js';
 import { removeWithUndo } from './toast.js';
+import { setupRoutines } from './gym-view.js';
 import { setupGoals } from './goals-view.js';
 
 const $ = id => document.getElementById(id);
@@ -23,6 +24,7 @@ let daysReady = false, habitsReady = false, stops = [];
 const uni = setupUni(db, fail, today);
 const library = setupLibrary(db, fail);
 const goals = setupGoals(db, fail);
+const routines = setupRoutines(db, fail, () => sets);
 setupTransfer(db, fail, () => ({ uid: user.uid, habits, ready: habitsReady }));
 
 function route() {
@@ -54,6 +56,7 @@ function checklist(ul, key) {
       input.dataset.id = id;
       const row = el('label');
       row.append(...(id === 'gym' ? [el('span', { textContent: label }), input] : [input, label]));
+      if (ul.id === 'habits') row.append(el('small', { className: 'muted' }));
       const li = el('li');
       li.append(row);
       return li;
@@ -63,6 +66,11 @@ function checklist(ul, key) {
   for (const input of ul.querySelectorAll('[data-id]')) {
     if (input.type === 'checkbox') input.checked = !!day[input.dataset.id];
     else input.value = day[input.dataset.id] || '';
+    const note = input.closest('label').querySelector('small');
+    if (note) {
+      const run = streak(days, list.find(h => h.id === input.dataset.id), key);
+      note.textContent = run > 1 ? `${run} days` : '';
+    }
   }
 }
 
@@ -169,21 +177,32 @@ function renderGym() {
   // Document ids are the dates, so the snapshot arrives oldest first.
   $('weights').replaceChildren(...weights.slice(-10).reverse().map(w =>
     entry(`${nice(w.id)}: ${w.kg} kg`, `weigh-in of ${nice(w.id)}`, w, 'weighins', w.id)));
-  weightChart(weights.slice(-30));
+  lineChart('weight-chart', weights.slice(-30).map(w => ({ id: w.id, value: w.kg })), 'Body weight', 'Add two weigh-ins to see the chart.');
+  progressChart();
 }
 
-// Line chart of the last 30 weigh-ins, spaced by date.
-function weightChart(points) {
-  if (points.length < 2) { $('weight-chart').replaceChildren(el('p', { className: 'muted', textContent: 'Add two weigh-ins to see the chart.' })); return; }
-  const t = points.map(p => keyDate(p.id).getTime()), v = points.map(p => p.kg);
+function progressChart() {
+  const pick = $('progress-pick'), chosen = pick.value;
+  const names = records(sets).map(s => s.exercise);
+  pick.replaceChildren(...names.map(n => new Option(n)));
+  pick.value = names.includes(chosen) ? chosen : names[0] ?? '';
+  pick.hidden = !names.length;
+  lineChart('progress-chart', history(sets, pick.value).slice(-30), 'Estimated 1RM', 'Log this exercise on two days to see its progress.');
+}
+
+// Points are { id: day key, value in kg }, spaced by date.
+function lineChart(id, points, title, empty) {
+  if (points.length < 2) { $(id).replaceChildren(el('p', { className: 'muted', textContent: empty })); return; }
+  const t = points.map(p => keyDate(p.id).getTime()), v = points.map(p => p.value);
   const lo = Math.min(...v), hi = Math.max(...v);
-  const xy = points.map((p, i) => `${((t[i] - t[0]) / (t.at(-1) - t[0]) * 100).toFixed(2)},${(hi === lo ? 20 : 38 - (p.kg - lo) / (hi - lo) * 36).toFixed(2)}`);
-  // Only numbers go into this markup.
-  $('weight-chart').innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Body weight from ${v[0]} to ${v.at(-1)} kg"><polyline points="${xy.join(' ')}"/></svg>`;
+  const xy = points.map((p, i) => `${((t[i] - t[0]) / (t.at(-1) - t[0]) * 100).toFixed(2)},${(hi === lo ? 20 : 38 - (p.value - lo) / (hi - lo) * 36).toFixed(2)}`);
+  // Only numbers and a fixed title go into this markup.
+  $(id).innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="${title} from ${Number(v[0])} to ${Number(v.at(-1))} kg"><polyline points="${xy.join(' ')}"/></svg>`;
   const axis = el('div', { className: 'row muted' });
   axis.append(el('span', { textContent: nice(points[0].id) }), el('span', { textContent: `${lo}–${hi} kg` }), el('span', { textContent: nice(points.at(-1).id) }));
-  $('weight-chart').append(axis);
+  $(id).append(axis);
 }
+$('progress-pick').onchange = progressChart;
 
 // Pre-fills today; also caps both forms at today.
 function resetDates() {
@@ -286,7 +305,7 @@ onAuthStateChanged(auth, u => {
   $('gate').hidden = !!u;
   $('app').hidden = !u;
   $('error').textContent = '';
-  if (u) { watch(); watchGym(); uni.watch(u.uid); library.watch(u.uid); goals.watch(u.uid); } else { unwatch(); uni.unwatch(); library.unwatch(); goals.unwatch(); }
+  if (u) { watch(); watchGym(); uni.watch(u.uid); library.watch(u.uid); goals.watch(u.uid); routines.watch(u.uid); } else { unwatch(); uni.unwatch(); library.unwatch(); goals.unwatch(); routines.unwatch(); }
 });
 
 const newDay = () => { if (today !== dayKey()) { today = dayKey(); resetDates(); library.render(); uni.render(today); renderManage(); render(); } };
