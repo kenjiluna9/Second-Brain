@@ -1,8 +1,8 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
-import { HABITS, dailyPercent, dayKey } from './habits.js';
+import { DEFAULT_HABITS, activeOn, dailyPercent, dayKey, keyDate, series, average } from './habits.js';
 
 const $ = id => document.getElementById(id);
 const fail = e => { $('error').textContent = e.message; };
@@ -10,7 +10,8 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 
-let user, today, day = {}, stop;
+let user, today = dayKey(), picked, range = 7, days = {}, habits = DEFAULT_HABITS;
+let daysReady = false, habitsReady = false, stops = [];
 
 function route() {
   const views = [...document.querySelectorAll('[data-view]')];
@@ -20,36 +21,158 @@ function route() {
     a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
 
-// No await: offline, the promise only resolves once the server has the write.
-const save = (id, value) => setDoc(doc(db, 'users', user.uid, 'days', today), { [id]: value }, { merge: true }).catch(fail);
+const nice = (key, opts = { weekday: 'short', month: 'short', day: 'numeric' }) => keyDate(key).toLocaleDateString('en-US', opts);
+const text = pct => pct === null ? '–' : pct + '%';
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
 
-function render() {
-  const pct = dailyPercent(day);
-  $('pct').textContent = pct + '%';
-  $('bar').value = pct;
-  for (const [id] of HABITS) {
-    const el = $('h-' + id);
-    if (id === 'gym') el.value = day[id] || ''; else el.checked = !!day[id];
+// No await: offline, the promise only resolves once the server has the write.
+const save = (key, id, value) => setDoc(doc(db, 'users', user.uid, 'days', key), { [id]: value }, { merge: true }).catch(fail);
+const saveHabits = list => setDoc(doc(db, 'users', user.uid, 'config', 'habits'), { list }).catch(fail);
+
+// Rebuilds only when the habits change, so ticking a box keeps keyboard focus.
+function checklist(ul, key) {
+  const list = daysReady && habitsReady ? activeOn(habits, key) : [];
+  const shape = JSON.stringify(list);
+  if (ul.dataset.shape !== shape) {
+    ul.dataset.shape = shape;
+    ul.replaceChildren(...list.map(({ id, label }) => {
+      const input = id === 'gym' ? el('select') : el('input', { type: 'checkbox' });
+      if (id === 'gym') input.append(...[['', 'Not set'], ['done', 'Done'], ['rest', 'R (rest)'], ['skip', 'Skip']].map(([v, t]) => new Option(t, v)));
+      input.dataset.id = id;
+      const row = el('label');
+      row.append(...(id === 'gym' ? [el('span', { textContent: label }), input] : [input, label]));
+      const li = el('li');
+      li.append(row);
+      return li;
+    }));
+  }
+  const day = days[key] || {};
+  for (const input of ul.querySelectorAll('[data-id]')) {
+    if (input.type === 'checkbox') input.checked = !!day[input.dataset.id];
+    else input.value = day[input.dataset.id] || '';
   }
 }
 
-function watchToday() {
-  stop?.();
-  today = dayKey();
-  day = {};
-  render();
-  $('date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  stop = onSnapshot(doc(db, 'users', user.uid, 'days', today), s => { day = s.data() || {}; render(); }, fail);
+function render() {
+  const ready = daysReady && habitsReady;
+  const pct = ready ? dailyPercent(days[today] || {}, activeOn(habits, today)) : null;
+  $('date').textContent = nice(today, { weekday: 'long', month: 'long', day: 'numeric' });
+  $('pct').textContent = text(pct);
+  $('bar').value = pct ?? 0;
+  checklist($('habits'), today);
+
+  const key = picked || today;
+  $('pick').max = today;
+  $('pick').value = key;
+  $('edit-title').textContent = nice(key);
+  $('edit-pct').textContent = text(ready ? dailyPercent(days[key] || {}, activeOn(habits, key)) : null);
+  checklist($('edit-habits'), key);
+  if (!ready) return;
+
+  const points = series(days, habits, range, today);
+  $('average').textContent = 'Average before today: ' + text(average(points, today));
+  $('chart').replaceChildren(...points.map(p => {
+    const bar = el('button', { title: `${nice(p.key)}: ${text(p.pct)}` });
+    bar.setAttribute('aria-label', bar.title);
+    bar.dataset.day = p.key;
+    const fill = el('i');
+    fill.style.height = (p.pct ?? 0) + '%';
+    bar.append(fill);
+    return bar;
+  }));
+  $('chart-from').textContent = nice(points[0].key);
+  $('chart-to').textContent = 'Today';
+
+  // shortcut: renders every day since the first record; paginate if this gets slow after a few years.
+  const first = Object.keys(days).sort()[0] ?? today;
+  const span = Math.round((keyDate(today) - keyDate(first)) / 864e5) + 1;
+  $('log').replaceChildren(...series(days, habits, span, today).reverse().map(p => {
+    const row = el('button', { className: 'day' });
+    row.dataset.day = p.key;
+    row.append(el('span', { textContent: nice(p.key, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) }), el('strong', { textContent: text(p.pct) }));
+    const li = el('li');
+    li.append(row);
+    return li;
+  }));
 }
 
-for (const [id, label] of HABITS) {
-  const li = document.createElement('li');
-  li.innerHTML = id === 'gym'
-    ? `<label for="h-gym">${label}</label><select id="h-gym"><option value="">Not set</option><option value="done">Done</option><option value="rest">R (rest)</option><option value="skip">Skip</option></select>`
-    : `<label><input type="checkbox" id="h-${id}">${label}</label>`;
-  li.addEventListener('change', e => save(id, id === 'gym' ? e.target.value : e.target.checked));
-  $('habits').append(li);
+function renderManage() {
+  $('manage').hidden = !habitsReady;
+  $('manage-list').replaceChildren(...activeOn(habits, today).map(h => {
+    const name = el('input', { value: h.label, maxLength: 60, ariaLabel: 'Rename ' + h.label });
+    name.onchange = () => {
+      const label = name.value.trim();
+      if (label) saveHabits(habits.map(x => x.id === h.id ? { ...x, label } : x));
+      else name.value = h.label;
+    };
+    const remove = el('button', { textContent: 'Remove', ariaLabel: 'Remove ' + h.label });
+    remove.onclick = () => {
+      if (!confirm(`Remove "${h.label}" from today on?`)) return;
+      // A habit added today has no past to keep.
+      saveHabits(h.from === today ? habits.filter(x => x.id !== h.id) : habits.map(x => x.id === h.id ? { ...x, to: today } : x));
+    };
+    const li = el('li');
+    li.append(name, remove);
+    return li;
+  }));
 }
+
+function watch() {
+  unwatch();
+  // shortcut: loads every day document (about 365 a year); query a date range if reads or startup get heavy.
+  stops.push(onSnapshot(collection(db, 'users', user.uid, 'days'), { includeMetadataChanges: true }, s => {
+    // An empty offline cache is not proof of an empty history.
+    daysReady ||= !s.empty || !s.metadata.fromCache;
+    days = Object.fromEntries(s.docs.map(d => [d.id, d.data()]));
+    render();
+  }, fail));
+  stops.push(onSnapshot(doc(db, 'users', user.uid, 'config', 'habits'), { includeMetadataChanges: true }, s => {
+    // Until the server answers, a missing list must not be edited: saving would overwrite the real one.
+    if (!s.exists() && s.metadata.fromCache) return;
+    const list = s.data()?.list ?? DEFAULT_HABITS;
+    const changed = !habitsReady || JSON.stringify(list) !== JSON.stringify(habits);
+    habits = list;
+    habitsReady = true;
+    if (changed) renderManage();
+    render();
+  }, fail));
+}
+
+function unwatch() {
+  stops.forEach(stop => stop());
+  stops = [];
+  days = {};
+  habits = DEFAULT_HABITS;
+  daysReady = habitsReady = false;
+  picked = undefined;
+  renderManage();
+  render();
+}
+
+$('habits').onchange = e => save(today, e.target.dataset.id, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+$('edit-habits').onchange = e => save(picked || today, e.target.dataset.id, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+$('add').onsubmit = e => {
+  e.preventDefault();
+  const label = $('new-habit').value.trim();
+  if (!label || !habitsReady) return;
+  saveHabits([...habits, { id: 'h' + Date.now(), label, from: today }]);
+  e.target.reset();
+};
+$('ranges').onclick = e => {
+  if (!e.target.dataset.range) return;
+  range = Number(e.target.dataset.range);
+  for (const b of $('ranges').children) b.setAttribute('aria-pressed', b === e.target);
+  render();
+};
+// Typed dates can bypass max, so future days are rejected here too.
+$('pick').onchange = e => { picked = e.target.value && e.target.value < today ? e.target.value : undefined; render(); };
+for (const id of ['chart', 'log']) $(id).onclick = e => {
+  const key = e.target.closest('[data-day]')?.dataset.day;
+  if (!key) return;
+  picked = key === today ? undefined : key;
+  render();
+  $('editor').scrollIntoView({ behavior: 'smooth' });
+};
 
 $('signin').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
 $('signout').onclick = () => signOut(auth).catch(fail);
@@ -58,10 +181,10 @@ onAuthStateChanged(auth, u => {
   $('gate').hidden = !!u;
   $('app').hidden = !u;
   $('error').textContent = '';
-  if (u) watchToday(); else stop?.();
+  if (u) watch(); else unwatch();
 });
 
-const newDay = () => { if (user && today !== dayKey()) watchToday(); };
+const newDay = () => { if (today !== dayKey()) { today = dayKey(); renderManage(); render(); } };
 document.addEventListener('visibilitychange', newDay);
 setInterval(newDay, 60000);
 addEventListener('hashchange', route);

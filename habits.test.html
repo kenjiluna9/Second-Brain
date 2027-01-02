@@ -1,9 +1,19 @@
 <!doctype html><meta charset="utf-8"><pre id="out">running…</pre>
 <script type="module">
-import { dailyPercent, dayKey } from './habits.js';
-const ok = dailyPercent({}) === 0
-  && dailyPercent({ gym: 'rest', bed: true, read: true, learn: true, teeth: true, sleep: true }) === 100
-  && dailyPercent({ gym: 'skip', bed: true, read: true, learn: true }) === 50
-  && dayKey(new Date(2027, 0, 1, 23, 59)) === '2027-01-01';
+import { DEFAULT_HABITS as H, activeOn, dailyPercent, dayKey, lastDays, series, average } from './habits.js';
+const changed = [...H, { id: 'new', label: 'New', from: '2027-01-02' }, { id: 'old', label: 'Old', to: '2027-01-02' }];
+const ids = key => activeOn(changed, key).map(h => h.id);
+const points = series({ '2027-01-01': { bed: true, read: true, learn: true } }, H, 3, '2027-01-03');
+const ok = dailyPercent({}, H) === 0
+  && dailyPercent({ gym: 'rest', bed: true, read: true, learn: true, teeth: true, sleep: true }, H) === 100
+  && dailyPercent({ gym: 'skip', bed: true, read: true, learn: true }, H) === 50
+  && dailyPercent({ gym: 'rest' }, [H[0]]) === null
+  && ids('2027-01-01').includes('old') && !ids('2027-01-01').includes('new')
+  && ids('2027-01-02').includes('new') && !ids('2027-01-02').includes('old')
+  && dayKey(new Date(2027, 0, 1, 23, 59)) === '2027-01-01'
+  && lastDays(3, '2027-01-01').join() === '2026-12-30,2026-12-31,2027-01-01'
+  && points.map(p => p.pct).join() === '50,0,0'
+  && average(points, '2027-01-03') === 25
+  && series({}, H, 7, '2027-01-03')[0].pct === null;
 document.getElementById('out').textContent = ok ? 'PASS' : 'FAIL';
 </script>

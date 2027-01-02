@@ -16,7 +16,7 @@
 </section>
 <div id="app" hidden>
   <nav>
-    <a href="#home">Home</a><a href="#gym">Gym</a><a href="#uni">Uni</a><a href="#library">Library</a>
+    <a href="#home">Home</a><a href="#history">History</a><a href="#gym">Gym</a><a href="#uni">Uni</a><a href="#library">Library</a>
   </nav>
   <main>
     <section data-view="home">
@@ -25,7 +25,32 @@
       <div class="row"><span>Daily habits</span><strong id="pct">0%</strong></div>
       <progress id="bar" max="100" value="0" aria-label="Daily progress"></progress>
       <ul id="habits"></ul>
+      <details id="manage">
+        <summary>Edit habits</summary>
+        <p class="muted">Changes apply from today. Past days keep their percentages.</p>
+        <ul id="manage-list"></ul>
+        <form id="add">
+          <input id="new-habit" aria-label="New habit name" placeholder="New habit" maxlength="60" required>
+          <button>Add</button>
+        </form>
+      </details>
       <button id="signout" class="link">Sign out</button>
+    </section>
+    <section data-view="history" hidden>
+      <h1>History</h1>
+      <div id="ranges" role="group" aria-label="Graph range">
+        <button data-range="7" aria-pressed="true">7 days</button>
+        <button data-range="30" aria-pressed="false">30 days</button>
+      </div>
+      <p class="muted" id="average"></p>
+      <div id="chart"></div>
+      <div class="row muted"><span id="chart-from"></span><span id="chart-to"></span></div>
+      <h2 id="editor">Edit a day</h2>
+      <input type="date" id="pick" aria-label="Day to edit">
+      <div class="row"><span id="edit-title"></span><strong id="edit-pct"></strong></div>
+      <ul id="edit-habits"></ul>
+      <h2>All days</h2>
+      <ul id="log"></ul>
     </section>
     <section data-view="gym" hidden><h1>Gym</h1><p class="muted">Coming in a later phase.</p></section>
     <section data-view="uni" hidden><h1>Uni</h1><p class="muted">Coming in a later phase.</p></section>
