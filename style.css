@@ -40,3 +40,6 @@ polyline{fill:none;stroke:var(--blue);stroke-width:2;vector-effect:non-scaling-s
 #manage-list li{gap:.4rem}
 #manage-list input{min-width:0}
 li strong{white-space:nowrap}
+.grid select{width:100%;min-width:0}
+#import{width:100%!important}
+li>span:first-child{flex:1;min-width:0}

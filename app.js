@@ -4,6 +4,7 @@ import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, del
 import { firebaseConfig } from './config.js';
 import { DEFAULT_HABITS, activeOn, dailyPercent, dayKey, keyDate, series, average } from './habits.js';
 import { oneRM, confidence, records } from './gym.js';
+import { setupUni } from './uni-view.js';
 
 const $ = id => document.getElementById(id);
 const fail = e => { $('error').textContent = e.message; };
@@ -14,6 +15,8 @@ const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 let user, today = dayKey(), picked, range = 7, days = {}, habits = DEFAULT_HABITS;
 let sets = [], weights = [];
 let daysReady = false, habitsReady = false, stops = [];
+
+const uni = setupUni(db, fail, today);
 
 function route() {
   const views = [...document.querySelectorAll('[data-view]')];
@@ -275,10 +278,10 @@ onAuthStateChanged(auth, u => {
   $('gate').hidden = !!u;
   $('app').hidden = !u;
   $('error').textContent = '';
-  if (u) { watch(); watchGym(); } else unwatch();
+  if (u) { watch(); watchGym(); uni.watch(u.uid); } else { unwatch(); uni.unwatch(); }
 });
 
-const newDay = () => { if (today !== dayKey()) { today = dayKey(); resetDates(); renderManage(); render(); } };
+const newDay = () => { if (today !== dayKey()) { today = dayKey(); resetDates(); uni.render(today); renderManage(); render(); } };
 document.addEventListener('visibilitychange', newDay);
 setInterval(newDay, 60000);
 addEventListener('hashchange', route);

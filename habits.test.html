@@ -26,3 +26,11 @@ const ok = oneRM(s('a', 60, 15)) === 90 && oneRM(s('a', 100, 1)) === 100
   && r.length === 1 && r[0].weight === 100;
 if (!ok) document.getElementById('out').textContent = 'FAIL';
 </script>
+<script type="module">
+import { parseSlots, classesOn, standing } from './uni.js';
+const ok = parseSlots('Mon 07:00-09:00, fri 07:00–08:00').map(s => s.day).join() === '0,4'
+  && parseSlots('Mon 09:00-07:00') === null && parseSlots('Xyz 07:00-09:00') === null
+  && classesOn([{ name: 'B', slots: 'Mon 09:00-10:00' }, { name: 'A', slots: 'Mon 07:00-08:00' }], 0)[0].name === 'A'
+  && standing([{ score: 10, weight: 30 }, { score: 5, weight: 20 }]).average === 8 && standing([]).average === null;
+if (!ok) document.getElementById('out').textContent = 'FAIL';
+</script>
