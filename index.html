@@ -22,6 +22,7 @@
     <section data-view="home">
       <p class="muted" id="date"></p>
       <h1>Today</h1>
+      <blockquote id="quote" hidden></blockquote>
       <div class="row"><span>Daily habits</span><strong id="pct">0%</strong></div>
       <progress id="bar" max="100" value="0" aria-label="Daily progress"></progress>
       <ul id="habits"></ul>
@@ -29,6 +30,20 @@
       <ul id="home-classes"></ul>
       <h2>Upcoming</h2>
       <ul id="home-upcoming"></ul>
+      <h2>Goals</h2>
+      <ul id="goals"></ul>
+      <details id="goal-box">
+        <summary>Add or edit a goal</summary>
+        <form id="goal" class="grid">
+          <label class="wide">Goal<input name="title" maxlength="120" required></label>
+          <label>Current<input name="current" type="number" step="any" min="0"></label>
+          <label>Target<input name="target" type="number" step="any" min="0"></label>
+          <label class="wide">Target date<input name="due" type="date"></label>
+          <label class="wide">Next action<input name="next" maxlength="150"></label>
+          <button>Save</button>
+          <button type="button" id="goal-cancel">Cancel</button>
+        </form>
+      </details>
       <details id="manage">
         <summary>Edit habits</summary>
         <p class="muted">Changes apply from today. Past days keep their percentages.</p>
@@ -128,9 +143,10 @@
       <details id="item-box">
         <summary>Add or edit an item</summary>
         <form id="item" class="grid">
-          <label>Type<select name="type"><option>Book</option><option>Link</option><option>Note</option></select></label>
+          <label>Type<select name="type"><option>Book</option><option>Link</option><option>Note</option><option>Quote</option></select></label>
           <label>Book status<select name="status"><option>To read</option><option>Reading</option><option>Done</option></select></label>
-          <label class="wide">Title<input name="title" maxlength="150" required></label>
+          <label class="wide">Title or quote<input name="title" maxlength="500" required></label>
+          <label class="wide">Author (books and quotes)<input name="author" maxlength="100"></label>
           <label class="wide">Web address<input name="url" type="url" maxlength="500" placeholder="https://"></label>
           <label class="wide">Notes<textarea name="notes" rows="4" maxlength="5000"></textarea></label>
           <button>Save</button>
@@ -139,7 +155,7 @@
       </details>
       <div class="grid">
         <input id="search" type="search" aria-label="Search library" placeholder="Search">
-        <select id="filter" aria-label="Type"><option value="">All types</option><option>Book</option><option>Link</option><option>Note</option></select>
+        <select id="filter" aria-label="Type"><option value="">All types</option><option>Book</option><option>Link</option><option>Note</option><option>Quote</option></select>
       </div>
       <ul id="items"></ul>
     </section>

@@ -5,6 +5,6 @@ export const safeUrl = url => /^https?:\/\//i.test(url || '') ? url : '';
 export function find(items, type, query) {
   const q = query.trim().toLowerCase();
   return items
-    .filter(i => (!type || i.type === type) && `${i.title} ${i.notes || ''}`.toLowerCase().includes(q))
+    .filter(i => (!type || i.type === type) && `${i.title} ${i.author || ''} ${i.notes || ''}`.toLowerCase().includes(q))
     .sort((a, b) => b.at - a.at);
 }

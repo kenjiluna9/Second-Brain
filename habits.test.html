@@ -41,3 +41,13 @@ const ok = safeUrl('javascript:alert(1)') === '' && safeUrl('https://a.mx') === 
   && find(items, '', 'dune').map(i => i.at).join() === '2,1' && find(items, 'Book', '').length === 1;
 if (!ok) document.getElementById('out').textContent = 'FAIL';
 </script>
+<script type="module">
+import { progress, quoteOfDay } from './goals.js';
+import { parseCSV, fromNotion } from './transfer.js';
+const q = [{ id: 'b', type: 'Quote' }, { id: 'a', type: 'Quote' }, { id: 'c', type: 'Book' }];
+const picks = new Set(Array.from({ length: 20 }, (_, i) => quoteOfDay(q, '2027-01-' + (i + 1)).id));
+const goal = fromNotion(parseCSV('Goal,Target,Current,Target Date\nSquat,140,117,"June 30, 2027"\n'), []).docs[0];
+const ok = progress({ current: 117, target: 140 }) === 84 && progress({ current: 101.75, target: 100 }) === 100 && progress({}) === null
+  && quoteOfDay([], '2027-01-01') === null && picks.size === 2 && goal[0] === 'goals' && goal[2].due === '2027-06-30';
+if (!ok) document.getElementById('out').textContent = 'FAIL';
+</script>

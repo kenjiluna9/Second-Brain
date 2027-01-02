@@ -7,6 +7,7 @@ import { oneRM, confidence, records } from './gym.js';
 import { setupUni } from './uni-view.js';
 import { setupLibrary } from './library-view.js';
 import { setupTransfer } from './transfer-view.js';
+import { setupGoals } from './goals-view.js';
 
 const $ = id => document.getElementById(id);
 const fail = e => { $('error').textContent = e.message; };
@@ -20,6 +21,7 @@ let daysReady = false, habitsReady = false, stops = [];
 
 const uni = setupUni(db, fail, today);
 const library = setupLibrary(db, fail);
+const goals = setupGoals(db, fail);
 setupTransfer(db, fail, () => ({ uid: user.uid, habits, ready: habitsReady }));
 
 function route() {
@@ -282,10 +284,10 @@ onAuthStateChanged(auth, u => {
   $('gate').hidden = !!u;
   $('app').hidden = !u;
   $('error').textContent = '';
-  if (u) { watch(); watchGym(); uni.watch(u.uid); library.watch(u.uid); } else { unwatch(); uni.unwatch(); library.unwatch(); }
+  if (u) { watch(); watchGym(); uni.watch(u.uid); library.watch(u.uid); goals.watch(u.uid); } else { unwatch(); uni.unwatch(); library.unwatch(); goals.unwatch(); }
 });
 
-const newDay = () => { if (today !== dayKey()) { today = dayKey(); resetDates(); uni.render(today); renderManage(); render(); } };
+const newDay = () => { if (today !== dayKey()) { today = dayKey(); resetDates(); library.render(); uni.render(today); renderManage(); render(); } };
 document.addEventListener('visibilitychange', newDay);
 setInterval(newDay, 60000);
 addEventListener('hashchange', route);

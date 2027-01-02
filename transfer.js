@@ -1,6 +1,6 @@
 import { dayKey } from './habits.js';
 
-export const COLLECTIONS = ['days', 'config', 'sets', 'weighins', 'classes', 'tasks', 'grades', 'library'];
+export const COLLECTIONS = ['days', 'config', 'sets', 'weighins', 'classes', 'tasks', 'grades', 'library', 'goals'];
 
 // Quoted fields may hold commas, quotes and line breaks.
 export function parseCSV(text) {
@@ -74,6 +74,12 @@ export function fromNotion(rows, habits) {
         docs.push(['sets', idFor(date, m[1], m[2], m[3]), { date, exercise: m[1], weight: m[2] === 'BW' ? 0 : Number(m[2]), reps: Number(m[3]), rir: null, at: i }]);
       });
     }
+  } else if (has('Goal') && has('Target')) {
+    for (const r of rows) {
+      if (!r.Goal) continue;
+      const number = v => v ? Number(v.replace(/,/g, '')) : null;
+      docs.push(['goals', idFor(r.Goal), { title: r.Goal, current: number(r.Current), target: number(r.Target), due: toKey(r['Target Date']), next: r['Next Action'] ?? '' }]);
+    }
   } else if (has('Task')) {
     for (const r of rows) {
       if (r.Task) docs.push(['tasks', idFor(r.Task, r['Due Date']), { title: r.Task, classId: '', due: toKey(r['Due Date']), done: yes(r.Done) }]);
@@ -83,7 +89,7 @@ export function fromNotion(rows, habits) {
       const title = r.Quote || r.Title;
       if (!title || title.startsWith('Example')) { skipped++; continue; }
       const status = { Reading: 'Reading', Finished: 'Done' }[r.Status] ?? 'To read';
-      docs.push(['library', idFor(title), { type: r.Quote ? 'Note' : 'Book', title, url: '', status, notes: [r.Author, r.Notes].filter(Boolean).join('\n'), at: Date.now() }]);
+      docs.push(['library', idFor(title), { type: r.Quote ? 'Quote' : 'Book', title, author: r.Author ?? '', url: '', status, notes: r.Notes ?? '', at: Date.now() }]);
     }
   } else throw new Error('Not a file this app can import.');
   return { docs, habits: list, skipped };
