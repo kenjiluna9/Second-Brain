@@ -34,3 +34,10 @@ const ok = parseSlots('Mon 07:00-09:00, fri 07:00–08:00').map(s => s.day).join
   && standing([{ score: 10, weight: 30 }, { score: 5, weight: 20 }]).average === 8 && standing([]).average === null;
 if (!ok) document.getElementById('out').textContent = 'FAIL';
 </script>
+<script type="module">
+import { safeUrl, find } from './library.js';
+const items = [{ type: 'Book', title: 'Dune', at: 1 }, { type: 'Note', title: 'Idea', notes: 'about DUNE', at: 2 }];
+const ok = safeUrl('javascript:alert(1)') === '' && safeUrl('https://a.mx') === 'https://a.mx'
+  && find(items, '', 'dune').map(i => i.at).join() === '2,1' && find(items, 'Book', '').length === 1;
+if (!ok) document.getElementById('out').textContent = 'FAIL';
+</script>

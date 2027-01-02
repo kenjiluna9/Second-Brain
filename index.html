@@ -120,7 +120,26 @@
       </details>
       <p><label>Import class file <input id="import" type="file" accept=".json"></label></p>
     </section>
-    <section data-view="library" hidden><h1>Library</h1><p class="muted">Coming in a later phase.</p></section>
+    <section data-view="library" hidden>
+      <h1>Library</h1>
+      <details id="item-box">
+        <summary>Add or edit an item</summary>
+        <form id="item" class="grid">
+          <label>Type<select name="type"><option>Book</option><option>Link</option><option>Note</option></select></label>
+          <label>Book status<select name="status"><option>To read</option><option>Reading</option><option>Done</option></select></label>
+          <label class="wide">Title<input name="title" maxlength="150" required></label>
+          <label class="wide">Web address<input name="url" type="url" maxlength="500" placeholder="https://"></label>
+          <label class="wide">Notes<textarea name="notes" rows="4" maxlength="5000"></textarea></label>
+          <button>Save</button>
+          <button type="button" id="cancel">Cancel</button>
+        </form>
+      </details>
+      <div class="grid">
+        <input id="search" type="search" aria-label="Search library" placeholder="Search">
+        <select id="filter" aria-label="Type"><option value="">All types</option><option>Book</option><option>Link</option><option>Note</option></select>
+      </div>
+      <ul id="items"></ul>
+    </section>
   </main>
 </div>
 <p id="error" role="alert"></p>

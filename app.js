@@ -5,6 +5,7 @@ import { firebaseConfig } from './config.js';
 import { DEFAULT_HABITS, activeOn, dailyPercent, dayKey, keyDate, series, average } from './habits.js';
 import { oneRM, confidence, records } from './gym.js';
 import { setupUni } from './uni-view.js';
+import { setupLibrary } from './library-view.js';
 
 const $ = id => document.getElementById(id);
 const fail = e => { $('error').textContent = e.message; };
@@ -17,6 +18,7 @@ let sets = [], weights = [];
 let daysReady = false, habitsReady = false, stops = [];
 
 const uni = setupUni(db, fail, today);
+const library = setupLibrary(db, fail);
 
 function route() {
   const views = [...document.querySelectorAll('[data-view]')];
@@ -278,7 +280,7 @@ onAuthStateChanged(auth, u => {
   $('gate').hidden = !!u;
   $('app').hidden = !u;
   $('error').textContent = '';
-  if (u) { watch(); watchGym(); uni.watch(u.uid); } else { unwatch(); uni.unwatch(); }
+  if (u) { watch(); watchGym(); uni.watch(u.uid); library.watch(u.uid); } else { unwatch(); uni.unwatch(); library.unwatch(); }
 });
 
 const newDay = () => { if (today !== dayKey()) { today = dayKey(); resetDates(); uni.render(today); renderManage(); render(); } };
