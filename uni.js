@@ -19,6 +19,12 @@ export const classesOn = (classes, day) => classes
   .sort((a, b) => a.start.localeCompare(b.start));
 
 // Weighted average (0-10) of what has been graded, and how much of the course that is.
+// BUAP calendar, Primavera 2027: first and last day of classes, and days off in between.
+const TERM = ['2027-01-05', '2027-05-28'];
+const OFF = ['02-01', '03-12', '03-15', '03-22', '03-23', '03-24', '03-25', '03-26', '03-27', '03-29', '03-30', '03-31',
+  '04-01', '04-02', '05-01', '05-05', '05-10', '05-15'].map(d => '2027-' + d);
+export const isClassDay = key => key >= TERM[0] && key <= TERM[1] && !OFF.includes(key);
+
 export function standing(grades) {
   const graded = grades.reduce((a, g) => a + g.weight, 0);
   return { graded, average: graded ? grades.reduce((a, g) => a + g.score * g.weight, 0) / graded : null };

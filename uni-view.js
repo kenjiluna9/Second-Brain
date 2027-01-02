@@ -1,5 +1,5 @@
 import { collection, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { DAYS, parseSlots, classesOn, standing, openTasks } from './uni.js';
+import { DAYS, parseSlots, classesOn, isClassDay, standing, openTasks } from './uni.js';
 import { keyDate } from './habits.js';
 
 const $ = id => document.getElementById(id);
@@ -19,9 +19,9 @@ export function setupUni(db, fail, today) {
 
   function taskRow(t) {
     const box = el('input', { type: 'checkbox', checked: t.done, onchange: () => put('tasks', t.id, { done: box.checked }) });
-    const due = keyDate(t.due).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const due = t.due ? keyDate(t.due).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'No date';
     const label = el('label');
-    label.append(box, span(`${t.title} · ${className(t.classId)} · ${!t.done && t.due < today ? 'Overdue, ' : ''}${due}`));
+    label.append(box, span(`${t.title} · ${className(t.classId)} · ${!t.done && t.due && t.due < today ? 'Overdue, ' : ''}${due}`));
     return row(label, remove('tasks', t.id, t.title));
   }
 
@@ -38,8 +38,8 @@ export function setupUni(db, fail, today) {
 
     const weekday = (keyDate(today).getDay() + 6) % 7; // Monday = 0
     const slot = s => row(span(s.name), el('span', { className: 'muted', textContent: `${s.start}–${s.end}` }));
-    // shortcut: ignores semester dates and holidays; add a start and end date if that gets in the way.
-    const now = classesOn(data.classes, weekday);
+    // shortcut: the calendar in uni.js covers Primavera 2027 only; add the next term when it starts.
+    const now = isClassDay(today) ? classesOn(data.classes, weekday) : [];
     $('home-classes').replaceChildren(...(now.length ? now.map(slot) : [empty('No classes today.')]));
     $('schedule').replaceChildren(...DAYS.flatMap((d, i) => {
       const list = classesOn(data.classes, i);

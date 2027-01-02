@@ -6,6 +6,7 @@ import { DEFAULT_HABITS, activeOn, dailyPercent, dayKey, keyDate, series, averag
 import { oneRM, confidence, records } from './gym.js';
 import { setupUni } from './uni-view.js';
 import { setupLibrary } from './library-view.js';
+import { setupTransfer } from './transfer-view.js';
 
 const $ = id => document.getElementById(id);
 const fail = e => { $('error').textContent = e.message; };
@@ -19,6 +20,7 @@ let daysReady = false, habitsReady = false, stops = [];
 
 const uni = setupUni(db, fail, today);
 const library = setupLibrary(db, fail);
+setupTransfer(db, fail, () => ({ uid: user.uid, habits, ready: habitsReady }));
 
 function route() {
   const views = [...document.querySelectorAll('[data-view]')];
@@ -156,7 +158,7 @@ function renderGym() {
   $('workouts').replaceChildren(...dates.slice(0, 20).flatMap(date => {
     const ul = el('ul');
     ul.append(...sets.filter(s => s.date === date).map(s =>
-      entry(`${s.exercise}: ${s.weight} kg × ${s.reps}, RIR ${s.rir}`, `${s.exercise} set on ${nice(date)}`, 'sets', s.id)));
+      entry(`${s.exercise}: ${s.weight} kg × ${s.reps}${s.rir == null ? '' : ', RIR ' + s.rir}`, `${s.exercise} set on ${nice(date)}`, 'sets', s.id)));
     return [el('h3', { textContent: nice(date) }), ul];
   }));
 

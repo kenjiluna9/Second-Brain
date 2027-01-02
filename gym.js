@@ -2,7 +2,8 @@
 export const oneRM = ({ weight, reps }) => reps === 1 ? weight : weight * (1 + reps / 30);
 
 // The further a set is from failure-at-few-reps, the rougher the estimate.
-export const confidence = ({ reps, rir }) => reps + rir <= 5 ? 'High' : reps + rir <= 10 ? 'Medium' : 'Low';
+// Imported sets have no RIR, so nothing backs a higher rating.
+export const confidence = ({ reps, rir }) => rir == null ? 'Low' : reps + rir <= 5 ? 'High' : reps + rir <= 10 ? 'Medium' : 'Low';
 
 // Best estimate per exercise. Names match ignoring case and outer spaces.
 export function records(sets) {
