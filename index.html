@@ -52,7 +52,31 @@
       <h2>All days</h2>
       <ul id="log"></ul>
     </section>
-    <section data-view="gym" hidden><h1>Gym</h1><p class="muted">Coming in a later phase.</p></section>
+    <section data-view="gym" hidden>
+      <h1>Gym</h1>
+      <h2>Log a set</h2>
+      <form id="set" class="grid">
+        <label class="wide">Exercise<input name="exercise" list="exercises" maxlength="60" required></label>
+        <datalist id="exercises"></datalist>
+        <label>Weight (kg)<input name="weight" type="number" inputmode="decimal" min="0" max="1000" step="any" required></label>
+        <label>Reps<input name="reps" type="number" inputmode="numeric" min="1" max="100" required></label>
+        <label>RIR<input name="rir" type="number" inputmode="numeric" min="0" max="10" value="2" required></label>
+        <label>Date<input name="date" type="date" required></label>
+        <button class="wide">Add set</button>
+      </form>
+      <h2>Estimated 1RM</h2>
+      <ul id="records"></ul>
+      <h2>Weigh-ins</h2>
+      <form id="weigh" class="grid">
+        <label>Body weight (kg)<input name="kg" type="number" inputmode="decimal" min="20" max="400" step="any" required></label>
+        <label>Date<input name="date" type="date" required></label>
+        <button class="wide">Save weigh-in</button>
+      </form>
+      <div id="weight-chart"></div>
+      <ul id="weights"></ul>
+      <h2>Workouts</h2>
+      <div id="workouts"></div>
+    </section>
     <section data-view="uni" hidden><h1>Uni</h1><p class="muted">Coming in a later phase.</p></section>
     <section data-view="library" hidden><h1>Library</h1><p class="muted">Coming in a later phase.</p></section>
   </main>

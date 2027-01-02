@@ -1,8 +1,9 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
 import { DEFAULT_HABITS, activeOn, dailyPercent, dayKey, keyDate, series, average } from './habits.js';
+import { oneRM, confidence, records } from './gym.js';
 
 const $ = id => document.getElementById(id);
 const fail = e => { $('error').textContent = e.message; };
@@ -11,6 +12,7 @@ const auth = getAuth(app);
 const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 
 let user, today = dayKey(), picked, range = 7, days = {}, habits = DEFAULT_HABITS;
+let sets = [], weights = [];
 let daysReady = false, habitsReady = false, stops = [];
 
 function route() {
@@ -98,7 +100,8 @@ function render() {
 
 function renderManage() {
   $('manage').hidden = !habitsReady;
-  $('manage-list').replaceChildren(...activeOn(habits, today).map(h => {
+  const active = activeOn(habits, today);
+  $('manage-list').replaceChildren(...active.map((h, i) => {
     const name = el('input', { value: h.label, maxLength: 60, ariaLabel: 'Rename ' + h.label });
     name.onchange = () => {
       const label = name.value.trim();
@@ -112,9 +115,68 @@ function renderManage() {
       saveHabits(h.from === today ? habits.filter(x => x.id !== h.id) : habits.map(x => x.id === h.id ? { ...x, to: today } : x));
     };
     const li = el('li');
-    li.append(name, remove);
+    const move = (step, arrow, way) => {
+      const other = active[i + step];
+      const b = el('button', { textContent: arrow, ariaLabel: `Move ${h.label} ${way}`, disabled: !other });
+      b.onclick = () => saveHabits(habits.map(x => x === h ? other : x === other ? h : x));
+      return b;
+    };
+    li.append(move(-1, '↑', 'up'), move(1, '↓', 'down'), name, remove);
     return li;
   }));
+}
+
+// A list row with a delete button.
+function entry(label, what, ...path) {
+  const b = el('button', { textContent: '×', ariaLabel: 'Delete ' + what });
+  b.onclick = () => { if (confirm(`Delete ${what}?`)) deleteDoc(doc(db, 'users', user.uid, ...path)).catch(fail); };
+  const li = el('li');
+  li.append(el('span', { textContent: label }), b);
+  return li;
+}
+
+function renderGym() {
+  const best = records(sets);
+  $('records').replaceChildren(...best.map(s => {
+    const li = el('li');
+    li.append(
+      el('span', { textContent: `${s.exercise} · ${s.weight} kg × ${s.reps} · ${confidence(s)} confidence` }),
+      el('strong', { textContent: `${oneRM(s).toFixed(1)} kg` }));
+    return li;
+  }));
+  $('exercises').replaceChildren(...[...new Set(sets.map(s => s.exercise))].sort().map(x => new Option(x)));
+
+  const dates = [...new Set(sets.map(s => s.date))].sort().reverse();
+  // shortcut: shows the last 20 workout days; add paging to edit older ones.
+  $('workouts').replaceChildren(...dates.slice(0, 20).flatMap(date => {
+    const ul = el('ul');
+    ul.append(...sets.filter(s => s.date === date).map(s =>
+      entry(`${s.exercise}: ${s.weight} kg × ${s.reps}, RIR ${s.rir}`, `${s.exercise} set on ${nice(date)}`, 'sets', s.id)));
+    return [el('h3', { textContent: nice(date) }), ul];
+  }));
+
+  // Document ids are the dates, so the snapshot arrives oldest first.
+  $('weights').replaceChildren(...weights.slice(-10).reverse().map(w =>
+    entry(`${nice(w.id)}: ${w.kg} kg`, `weigh-in of ${nice(w.id)}`, 'weighins', w.id)));
+  weightChart(weights.slice(-30));
+}
+
+// Line chart of the last 30 weigh-ins, spaced by date.
+function weightChart(points) {
+  if (points.length < 2) { $('weight-chart').replaceChildren(el('p', { className: 'muted', textContent: 'Add two weigh-ins to see the chart.' })); return; }
+  const t = points.map(p => keyDate(p.id).getTime()), v = points.map(p => p.kg);
+  const lo = Math.min(...v), hi = Math.max(...v);
+  const xy = points.map((p, i) => `${((t[i] - t[0]) / (t.at(-1) - t[0]) * 100).toFixed(2)},${(hi === lo ? 20 : 38 - (p.kg - lo) / (hi - lo) * 36).toFixed(2)}`);
+  // Only numbers go into this markup.
+  $('weight-chart').innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Body weight from ${v[0]} to ${v.at(-1)} kg"><polyline points="${xy.join(' ')}"/></svg>`;
+  const axis = el('div', { className: 'row muted' });
+  axis.append(el('span', { textContent: nice(points[0].id) }), el('span', { textContent: `${lo}–${hi} kg` }), el('span', { textContent: nice(points.at(-1).id) }));
+  $('weight-chart').append(axis);
+}
+
+// Pre-fills today; also caps both forms at today.
+function resetDates() {
+  for (const id of ['set', 'weigh']) Object.assign($(id).elements.date, { max: today, value: today });
 }
 
 function watch() {
@@ -138,6 +200,17 @@ function watch() {
   }, fail));
 }
 
+function watchGym() {
+  stops.push(onSnapshot(collection(db, 'users', user.uid, 'sets'), s => {
+    sets = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.at - b.at);
+    renderGym();
+  }, fail));
+  stops.push(onSnapshot(collection(db, 'users', user.uid, 'weighins'), s => {
+    weights = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.id.localeCompare(b.id));
+    renderGym();
+  }, fail));
+}
+
 function unwatch() {
   stops.forEach(stop => stop());
   stops = [];
@@ -145,6 +218,9 @@ function unwatch() {
   habits = DEFAULT_HABITS;
   daysReady = habitsReady = false;
   picked = undefined;
+  sets = [];
+  weights = [];
+  renderGym();
   renderManage();
   render();
 }
@@ -158,6 +234,24 @@ $('add').onsubmit = e => {
   saveHabits([...habits, { id: 'h' + Date.now(), label, from: today }]);
   e.target.reset();
 };
+$('set').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const exercise = f.exercise.value.trim();
+  if (!exercise) return;
+  setDoc(doc(collection(db, 'users', user.uid, 'sets')), {
+    exercise, date: f.date.value, weight: Number(f.weight.value), reps: Number(f.reps.value), rir: Number(f.rir.value), at: Date.now(),
+  }).catch(fail);
+  // Exercise, weight and date stay filled in for the next set.
+};
+$('weigh').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  setDoc(doc(db, 'users', user.uid, 'weighins', f.date.value), { kg: Number(f.kg.value) }).catch(fail);
+  f.kg.value = '';
+};
+resetDates();
+
 $('ranges').onclick = e => {
   if (!e.target.dataset.range) return;
   range = Number(e.target.dataset.range);
@@ -181,10 +275,10 @@ onAuthStateChanged(auth, u => {
   $('gate').hidden = !!u;
   $('app').hidden = !u;
   $('error').textContent = '';
-  if (u) watch(); else unwatch();
+  if (u) { watch(); watchGym(); } else unwatch();
 });
 
-const newDay = () => { if (today !== dayKey()) { today = dayKey(); renderManage(); render(); } };
+const newDay = () => { if (today !== dayKey()) { today = dayKey(); resetDates(); renderManage(); render(); } };
 document.addEventListener('visibilitychange', newDay);
 setInterval(newDay, 60000);
 addEventListener('hashchange', route);
