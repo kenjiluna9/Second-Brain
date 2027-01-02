@@ -32,6 +32,18 @@
       <ul id="home-classes"></ul>
       <h2>Upcoming</h2>
       <ul id="home-upcoming"></ul>
+      <details class="add"><summary>Add task</summary>
+      <form id="home-task" class="grid">
+        <label class="wide">Task<input name="title" maxlength="120" required></label>
+        <label>Category<select name="category"><option>Personal</option><option>Uni</option><option>Gym</option><option>Work</option></select></label>
+        <label>Priority<select name="priority"><option>High</option><option selected>Normal</option><option>Low</option></select></label>
+        <label class="wide">Due (optional)<input name="due" type="date"></label>
+        <button class="wide">Add task</button>
+      </form></details>
+      <details><summary>All tasks</summary>
+      <select id="task-filter" aria-label="Task category"><option value="">All categories</option><option>Uni</option><option>Personal</option><option>Gym</option><option>Work</option></select>
+      <ul id="all-tasks"></ul>
+      <details><summary>Done tasks</summary><ul id="all-done"></ul></details></details>
       </div>
       <div class="card">
       <h2>Goals</h2>
@@ -40,7 +52,8 @@
         <summary>Add goal</summary>
         <form id="goal" class="grid">
           <label class="wide">Goal<input name="title" maxlength="120" required></label>
-          <label>Current<input name="current" type="number" step="any" min="0"></label>
+          <label class="wide">Track<select name="source"></select></label>
+          <label id="goal-current">Current<input name="current" type="number" step="any" min="0"></label>
           <label>Target<input name="target" type="number" step="any" min="0"></label>
           <label class="wide">Target date<input name="due" type="date"></label>
           <label class="wide">Next action<input name="next" maxlength="150"></label>
@@ -133,6 +146,7 @@
         <label class="wide">Task<input name="title" maxlength="120" required></label>
         <label>Class<select name="classId"></select></label>
         <label>Due<input name="due" type="date" required></label>
+        <label>Priority<select name="priority"><option>High</option><option selected>Normal</option><option>Low</option></select></label>
         <button class="wide">Add task</button>
       </form></details>
       <ul id="tasks"></ul>
@@ -173,8 +187,11 @@
           <label>Book status<select name="status"><option>To read</option><option>Reading</option><option>Done</option></select></label>
           <label class="wide">Title or quote<input name="title" maxlength="500" required></label>
           <label class="wide">Author (books and quotes)<input name="author" maxlength="100"></label>
+          <label class="wide">Class or tags<input name="tags" list="class-tags" maxlength="200" placeholder="Fluid Mechanics, datasheet"></label>
+          <datalist id="class-tags"></datalist>
           <label class="wide">Web address<input name="url" type="url" maxlength="500" placeholder="https://"></label>
           <label class="wide">Notes<textarea name="notes" rows="4" maxlength="5000"></textarea></label>
+          <label class="wide check"><input type="checkbox" name="fav">Favorite quote: rotate it on Home</label>
           <button>Save</button>
           <button type="button" id="cancel">Cancel</button>
         </form>

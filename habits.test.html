@@ -60,3 +60,17 @@ const ok = streak(days, { id: 'g' }, '2027-01-02') === 2 && streak(days, { id: '
   && streak({}, { id: 'g' }, '2027-01-02') === 0 && h.length === 1 && h[0].value === 100;
 if (!ok) document.getElementById('out').textContent = 'FAIL';
 </script>
+<script type="module">
+import { currentValue, progress, pace, quoteOfDay } from './goals.js';
+import { ticks } from './gym.js';
+import { openTasks } from './uni.js';
+const data = { sets: [{ exercise: 'Squat', weight: 100, reps: 1 }], weights: [{ kg: 80 }, { kg: 75 }], items: [{ type: 'Book', status: 'Done' }, { type: 'Book', status: 'Reading' }] };
+const cut = { source: 'weight', start: 80, target: 70, since: '2027-01-01', due: '2027-01-11' };
+const ok = currentValue({ source: '1rm:squat' }, data) === 100 && currentValue({ source: 'books' }, data) === 1
+  && progress(cut, 75) === 50 && progress(cut, 82) === 0
+  && pace(cut, 75, '2027-01-03') === 'Ahead of pace' && pace(cut, 79, '2027-01-09') === 'Behind pace' && pace(cut, 70, '2027-01-09') === 'Reached'
+  && quoteOfDay([{ id: 'a', type: 'Quote' }, { id: 'b', type: 'Quote', fav: true }], '2027-01-01').id === 'b'
+  && ticks(71.2, 74.8).join() === '70,72,74,76' && ticks(80, 80).length >= 3
+  && openTasks([{ due: '' }, { due: '2027-01-02', priority: 'Low' }, { due: '2027-01-02', priority: 'High' }]).map(t => t.priority).join() === 'High,Low,';
+if (!ok) document.getElementById('out').textContent = 'FAIL';
+</script>

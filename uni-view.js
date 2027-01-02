@@ -1,5 +1,5 @@
 import { collection, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { DAYS, parseSlots, classesOn, isClassDay, standing, openTasks } from './uni.js';
+import { DAYS, parseSlots, classesOn, isClassDay, standing, openTasks, category } from './uni.js';
 import { removeWithUndo, showUndo } from './toast.js';
 import { keyDate } from './habits.js';
 
@@ -26,7 +26,7 @@ export function setupUni(db, fail, today) {
     } });
     const due = t.due ? keyDate(t.due).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'No date';
     const label = el('label');
-    label.append(box, span(`${t.title} · ${className(t.classId)} · ${!t.done && t.due && t.due < today ? 'Overdue, ' : ''}${due}`));
+    label.append(box, span(`${t.title} · ${t.classId ? className(t.classId) : category(t)}${t.priority && t.priority !== 'Normal' ? ` · ${t.priority} priority` : ''} · ${!t.done && t.due && t.due < today ? 'Overdue, ' : ''}${due}`));
     return row(label, remove('tasks', t.id, t.title));
   }
 
@@ -36,10 +36,18 @@ export function setupUni(db, fail, today) {
     const ahead = keyDate(today);
     ahead.setDate(ahead.getDate() + 14);
     const soon = open.filter(t => keyDate(t.due) <= ahead);
-    for (const id of ['home-upcoming', 'upcoming'])
-      $(id).replaceChildren(...(soon.length ? soon.map(taskRow) : [empty('Nothing due in the next 14 days.')]));
-    $('tasks').replaceChildren(...open.map(taskRow));
-    $('done').replaceChildren(...data.tasks.filter(t => t.done).map(taskRow));
+    const uni = t => category(t) === 'Uni';
+    const only = $('task-filter').value, shown = t => !only || category(t) === only;
+    const fill = (id, list) => $(id).replaceChildren(...list.map(taskRow));
+    for (const [id, list] of [['home-upcoming', soon], ['upcoming', soon.filter(uni)]]) {
+      fill(id, list);
+      if (!list.length) $(id).append(empty('Nothing due in the next 14 days.'));
+    }
+    fill('tasks', open.filter(uni));
+    fill('done', data.tasks.filter(t => t.done && uni(t)));
+    fill('all-tasks', open.filter(shown));
+    fill('all-done', data.tasks.filter(t => t.done && shown(t)));
+    $('class-tags').replaceChildren(...data.classes.map(c => new Option(c.name)));
 
     const weekday = (keyDate(today).getDay() + 6) % 7; // Monday = 0
     const slot = s => row(span(s.name), el('span', { className: 'muted', textContent: `${s.start}–${s.end}` }));
@@ -71,6 +79,12 @@ export function setupUni(db, fail, today) {
 
     $('classes').replaceChildren(...data.classes.map(c => row(
       span([c.name, c.code, c.nrc && 'NRC ' + c.nrc, c.prof].filter(Boolean).join(' · ')),
+      button('Library', 'Library items for ' + c.name, () => {
+        $('filter').value = '';
+        $('search').value = c.name;
+        $('search').dispatchEvent(new Event('input'));
+        location.hash = 'library';
+      }),
       button('Edit', 'Edit ' + c.name, () => {
         const f = $('class').elements;
         for (const k of ['name', 'code', 'nrc', 'prof', 'slots']) f[k].value = c[k] || '';
@@ -82,13 +96,14 @@ export function setupUni(db, fail, today) {
   }
 
   const values = form => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
-  $('task').onsubmit = e => {
+  $('task').onsubmit = $('home-task').onsubmit = e => {
     e.preventDefault();
     const v = values(e.target);
     if (!v.title) return;
-    put('tasks', null, { ...v, done: false });
+    put('tasks', null, { category: 'Uni', ...v, done: false });
     e.target.elements.title.value = '';
   };
+  $('task-filter').onchange = () => render();
   $('grade').onsubmit = e => {
     e.preventDefault();
     const v = values(e.target);

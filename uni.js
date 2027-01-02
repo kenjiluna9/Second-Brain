@@ -30,4 +30,10 @@ export function standing(grades) {
   return { graded, average: graded ? grades.reduce((a, g) => a + g.score * g.weight, 0) / graded : null };
 }
 
-export const openTasks = tasks => tasks.filter(t => !t.done).sort((a, b) => a.due.localeCompare(b.due));
+// Tasks saved before categories existed all came from the Uni tab.
+export const category = t => t.category || 'Uni';
+
+// Soonest first, undated last; on the same day, higher priority first.
+const RANK = { High: 0, Normal: 1, Low: 2 };
+export const openTasks = tasks => tasks.filter(t => !t.done)
+  .sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || RANK[a.priority || 'Normal'] - RANK[b.priority || 'Normal']);

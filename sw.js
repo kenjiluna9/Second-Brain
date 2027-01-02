@@ -1,6 +1,6 @@
 // App files are served from the cache, so opening never waits for the network.
 // Bump VERSION on every release, or phones keep the old files.
-const VERSION = 'app-9';
+const VERSION = 'app-10';
 const FILES = ['./', 'style.css', 'app.js', 'config.js', 'habits.js', 'gym.js', 'uni.js', 'uni-view.js',
   'library.js', 'library-view.js', 'goals.js', 'goals-view.js', 'transfer.js', 'transfer-view.js', 'toast.js',
   'gym-view.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];

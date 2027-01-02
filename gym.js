@@ -23,3 +23,11 @@ export function history(sets, exercise) {
   }
   return Object.keys(best).sort().map(id => ({ id, value: Math.round(best[id] * 10) / 10 }));
 }
+
+// Round numbers that enclose the values, for the chart's side lines.
+export function ticks(lo, hi) {
+  const raw = (hi - lo || 2) / 3, base = 10 ** Math.floor(Math.log10(raw));
+  const step = base * [1, 2, 2.5, 5, 10].find(m => m * base >= raw);
+  const first = Math.floor(lo / step) - (lo === hi ? 1 : 0), last = Math.ceil(hi / step) + (lo === hi ? 1 : 0);
+  return Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toFixed(2)));
+}

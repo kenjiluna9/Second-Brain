@@ -7,7 +7,7 @@ import { removeWithUndo } from './toast.js';
 const $ = id => document.getElementById(id);
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
 
-export function setupLibrary(db, fail) {
+export function setupLibrary(db, fail, changed) {
   let uid, stop, editing, items = [];
   const ref = id => id ? doc(db, 'users', uid, 'library', id) : doc(collection(db, 'users', uid, 'library'));
   const form = $('item');
@@ -27,12 +27,14 @@ export function setupLibrary(db, fail) {
       const url = safeUrl(i.url);
       const title = url ? el('a', { href: url, target: '_blank', rel: 'noopener', textContent: i.title }) : el('strong', { textContent: i.title });
       const info = el('div');
-      info.append(title, el('p', { className: 'muted', textContent: [i.type, i.author, i.type === 'Book' && i.status].filter(Boolean).join(' · ') }));
+      info.append(title, el('p', { className: 'muted', textContent: [i.type, i.author, i.type === 'Book' && i.status, i.tags, i.type === 'Quote' && i.fav && '★ On Home'].filter(Boolean).join(' · ') }));
       if (i.notes) info.append(el('p', { className: 'notes', textContent: i.notes }));
       const edit = el('button', { textContent: 'Edit', ariaLabel: 'Edit ' + i.title, onclick: () => {
         for (const k of ['type', 'title', 'url', 'status', 'notes']) form.elements[k].value = i[k] || form.elements[k].value;
         form.elements.url.value = i.url || '';
         form.elements.author.value = i.author || '';
+        form.elements.tags.value = i.tags || '';
+        form.elements.fav.checked = !!i.fav;
         form.elements.notes.value = i.notes || '';
         editing = i.id;
         $('item-box').open = true;
@@ -53,6 +55,7 @@ export function setupLibrary(db, fail) {
     e.preventDefault();
     const v = Object.fromEntries([...new FormData(form)].map(([k, x]) => [k, x.trim()]));
     if (!v.title) return;
+    v.fav = form.elements.fav.checked;
     // No await: offline, the promise only resolves once the server has the write.
     setDoc(ref(editing), editing ? v : { ...v, at: Date.now() }, { merge: true }).catch(fail);
     reset();
@@ -62,9 +65,10 @@ export function setupLibrary(db, fail) {
 
   return {
     render,
+    items: () => items,
     watch(id) {
       uid = id;
-      stop = onSnapshot(collection(db, 'users', uid, 'library'), s => { items = s.docs.map(d => ({ ...d.data(), id: d.id })); render(); }, fail);
+      stop = onSnapshot(collection(db, 'users', uid, 'library'), s => { items = s.docs.map(d => ({ ...d.data(), id: d.id })); render(); changed(); }, fail);
     },
     unwatch() {
       stop?.();

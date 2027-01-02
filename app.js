@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
 import { DEFAULT_HABITS, activeOn, streak, dailyPercent, dayKey, keyDate, series, average } from './habits.js';
-import { oneRM, confidence, records, history } from './gym.js';
+import { oneRM, confidence, records, history, ticks } from './gym.js';
 import { setupUni } from './uni-view.js';
 import { setupLibrary } from './library-view.js';
 import { setupTransfer } from './transfer-view.js';
@@ -22,8 +22,8 @@ let sets = [], weights = [];
 let daysReady = false, habitsReady = false, stops = [];
 
 const uni = setupUni(db, fail, today);
-const library = setupLibrary(db, fail);
-const goals = setupGoals(db, fail);
+const library = setupLibrary(db, fail, () => goals.render());
+const goals = setupGoals(db, fail, () => ({ sets, weights, items: library.items() }));
 const routines = setupRoutines(db, fail, () => sets);
 setupTransfer(db, fail, () => ({ uid: user.uid, habits, ready: habitsReady }));
 
@@ -179,6 +179,7 @@ function renderGym() {
     entry(`${nice(w.id)}: ${w.kg} kg`, `weigh-in of ${nice(w.id)}`, w, 'weighins', w.id)));
   lineChart('weight-chart', weights.slice(-30).map(w => ({ id: w.id, value: w.kg })), 'Body weight', 'Add two weigh-ins to see the chart.');
   progressChart();
+  goals.render();
 }
 
 function progressChart() {
@@ -195,9 +196,21 @@ function lineChart(id, points, title, empty) {
   if (points.length < 2) { $(id).replaceChildren(el('p', { className: 'muted', textContent: empty })); return; }
   const t = points.map(p => keyDate(p.id).getTime()), v = points.map(p => p.value);
   const lo = Math.min(...v), hi = Math.max(...v);
-  const xy = points.map((p, i) => `${((t[i] - t[0]) / (t.at(-1) - t[0]) * 100).toFixed(2)},${(hi === lo ? 20 : 38 - (p.value - lo) / (hi - lo) * 36).toFixed(2)}`);
+  const marks = ticks(lo, hi), bottom = marks[0], top = marks.at(-1);
+  const y = value => Number((38 - (value - bottom) / (top - bottom) * 36).toFixed(2));
+  const xy = points.map((p, i) => `${((t[i] - t[0]) / (t.at(-1) - t[0]) * 100).toFixed(2)},${y(p.value)}`);
+  const grid = marks.map(m => `<line x1="0" x2="100" y1="${y(m)}" y2="${y(m)}"/>`).join('');
   // Only numbers and a fixed title go into this markup.
-  $(id).innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="${title} from ${Number(v[0])} to ${Number(v.at(-1))} kg"><polyline points="${xy.join(' ')}"/></svg>`;
+  $(id).innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="${title} from ${Number(v[0])} to ${Number(v.at(-1))} kg">${grid}<polyline points="${xy.join(' ')}"/></svg>`;
+  const scale = el('div', { className: 'scale muted', ariaHidden: 'true' });
+  scale.append(...marks.map(m => {
+    const label = el('span', { textContent: m });
+    label.style.top = y(m) / 40 * 100 + '%';
+    return label;
+  }));
+  const plot = el('div', { className: 'plot' });
+  plot.append(scale, $(id).firstChild);
+  $(id).append(plot);
   const axis = el('div', { className: 'row muted' });
   axis.append(el('span', { textContent: nice(points[0].id) }), el('span', { textContent: `${lo}–${hi} kg` }), el('span', { textContent: nice(points.at(-1).id) }));
   $(id).append(axis);
@@ -308,7 +321,7 @@ onAuthStateChanged(auth, u => {
   if (u) { watch(); watchGym(); uni.watch(u.uid); library.watch(u.uid); goals.watch(u.uid); routines.watch(u.uid); } else { unwatch(); uni.unwatch(); library.unwatch(); goals.unwatch(); routines.unwatch(); }
 });
 
-const newDay = () => { if (today !== dayKey()) { today = dayKey(); resetDates(); library.render(); uni.render(today); renderManage(); render(); } };
+const newDay = () => { if (today !== dayKey()) { today = dayKey(); resetDates(); library.render(); goals.render(); uni.render(today); renderManage(); render(); } };
 document.addEventListener('visibilitychange', newDay);
 setInterval(newDay, 60000);
 addEventListener('hashchange', route);
